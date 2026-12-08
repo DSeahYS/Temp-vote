@@ -29,6 +29,7 @@
         <select id="query-select" class="query-select" aria-label="Jump to query"></select>
         <button id="finish-view-btn" type="button" class="btn btn-ghost btn-sm" hidden>Export View</button>
         <button id="switch-user-btn" type="button" class="btn btn-ghost btn-sm">Switch User</button>
+        <button id="reset-session-btn" type="button" class="btn btn-danger-ghost btn-sm" title="Clear all saved votes for this evaluator">Reset All</button>
         <button id="header-download-btn" type="button" class="btn btn-primary btn-sm" disabled title="Complete at least 1 query to download JSONL">
           Download .jsonl
         </button>
@@ -162,6 +163,7 @@
         <div class="action-footer">
           <div id="readiness-indicator" class="readiness-indicator">0 / 20 items rated</div>
           <div class="nav-buttons">
+            <button id="clear-query-btn" type="button" class="btn btn-danger-ghost" title="Clear ratings for this query only">Clear Query</button>
             <button id="prev-btn" type="button" class="btn btn-secondary">Previous</button>
             <button id="save-next-btn" type="button" class="btn btn-primary">Save &amp; Next Query</button>
           </div>

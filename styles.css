@@ -149,6 +149,18 @@ summary:focus-visible {
   color: var(--ink);
 }
 
+.btn-danger-ghost {
+  background: transparent;
+  color: var(--coral);
+  border-color: rgba(200, 75, 49, 0.35);
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: var(--coral-soft);
+  border-color: var(--coral);
+  color: var(--coral-dark);
+}
+
 .text-input {
   width: 100%;
   font-family: inherit;

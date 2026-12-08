@@ -446,6 +446,7 @@
       "query-select",
       "finish-view-btn",
       "switch-user-btn",
+      "reset-session-btn",
       "header-download-btn",
       "load-status",
       "landing-view",
@@ -467,6 +468,7 @@
       "query-note",
       "validation-alert",
       "readiness-indicator",
+      "clear-query-btn",
       "prev-btn",
       "save-next-btn",
       "completion-view",
@@ -1109,6 +1111,51 @@
     }
   }
 
+  function handleClearCurrentQuery() {
+    const queries = getQueries();
+    const q = queries[state.currentIndex];
+    if (!q) return;
+
+    if (!globalScope.confirm(`Clear all ratings and notes for Query ${state.currentIndex + 1} (${q.question_id})?`)) {
+      return;
+    }
+
+    delete state.answers[q.question_id];
+    state.missingHighlight = false;
+    beginQueryTimer(q.question_id);
+    saveSessionToStorage();
+    renderCurrentQuery();
+  }
+
+  function handleResetSession() {
+    if (!state.evaluatorId) return;
+    const queries = getQueries();
+
+    if (!globalScope.confirm(`Reset all saved votes for "${state.evaluatorId}"? This clears all ${queries.length} queries and cannot be undone.`)) {
+      return;
+    }
+
+    state.activeQueryOpenedAt = null;
+    state.answers = {};
+    state.expandedCards = {};
+    state.currentIndex = 0;
+    state.missingHighlight = false;
+
+    try {
+      globalScope.localStorage.removeItem(storageKey(state.evaluatorId));
+    } catch (_) {}
+
+    setView("eval");
+    if (queries.length > 0) {
+      beginQueryTimer(queries[0].question_id);
+    }
+    saveSessionToStorage();
+    renderCurrentQuery();
+    if (typeof globalScope.scrollTo === "function") {
+      globalScope.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
   function renderCompletion() {
     const queries = getQueries();
     const totalQueries = queries.length;
@@ -1246,6 +1293,9 @@
       setView("completion");
       updateHeader();
     });
+
+    els["reset-session-btn"].addEventListener("click", handleResetSession);
+    els["clear-query-btn"].addEventListener("click", handleClearCurrentQuery);
 
     els["header-download-btn"].addEventListener("click", downloadJsonlFile);
     els["final-download-btn"].addEventListener("click", downloadJsonlFile);
