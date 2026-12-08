@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BioPrint-KAG — Blinded Human Evaluation</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="app-header" class="app-header" hidden>
+    <div class="header-inner">
+      <div class="header-brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">BioPrint-KAG Eval</span>
+        <span id="header-evaluator-id" class="evaluator-badge"></span>
+      </div>
+
+      <div class="header-progress">
+        <div class="progress-meta">
+          <span id="header-progress-text">0 / 30 completed</span>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="header-progress-fill" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <label class="sr-only" for="query-select">Jump to query</label>
+        <select id="query-select" class="query-select" aria-label="Jump to query"></select>
+        <button id="finish-view-btn" type="button" class="btn btn-ghost btn-sm" hidden>Export View</button>
+        <button id="switch-user-btn" type="button" class="btn btn-ghost btn-sm">Switch User</button>
+        <button id="header-download-btn" type="button" class="btn btn-primary btn-sm" disabled title="Complete at least 1 query to download JSONL">
+          Download .jsonl
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div id="load-status" class="load-status" role="status" aria-live="polite">
+      <div class="spinner" aria-hidden="true"></div>
+      <span>Loading blinded evaluation dataset…</span>
+    </div>
+
+    <section id="landing-view" class="landing-view" hidden>
+      <div class="landing-hero">
+        <span class="eyebrow">Blinded Scientific Evaluation</span>
+        <h1>BioPrint-KAG Human Evaluation</h1>
+        <p class="hero-subtitle">
+          Compare blinded candidate bioprinting protocols across 30 stratified queries using a 4-item True/False rubric.
+        </p>
+      </div>
+
+      <div class="landing-grid">
+        <div class="card landing-card">
+          <h2>Enter Evaluator Session</h2>
+          <form id="start-form" class="start-form" novalidate>
+            <label for="evaluator-input" class="field-label">Evaluator ID (e.g. initials)</label>
+            <input
+              id="evaluator-input"
+              class="text-input"
+              type="text"
+              placeholder="e.g. AS, J.S., or researcher01"
+              maxlength="48"
+              autocomplete="off"
+              required
+            >
+            <p id="evaluator-hint" class="field-hint">
+              Letters, numbers, dots, underscores, and hyphens only. Used as your export filename: <code>human_eval_&lt;ID&gt;.jsonl</code>.
+            </p>
+            <p id="evaluator-error" class="field-error" hidden></p>
+            <button id="start-btn" type="submit" class="btn btn-primary btn-lg full-width">
+              Start Evaluation
+            </button>
+          </form>
+
+          <div id="saved-sessions-section" class="saved-sessions" hidden>
+            <h3>Resume Saved Session</h3>
+            <div id="saved-sessions-list" class="saved-sessions-list"></div>
+          </div>
+        </div>
+
+        <div class="card guide-card">
+          <h2>Evaluation Guide</h2>
+          <ul class="guide-list">
+            <li>
+              <span class="guide-badge guide-badge-true">True</span>
+              <div>
+                <strong>True is always good</strong>
+                <p>Rate each criterion True (pass) or False (fail). For <em>Free of Hallucinations</em>, <strong>True</strong> means clean (no fabricated citations or impossible chemistry).</p>
+              </div>
+            </li>
+            <li>
+              <span class="guide-badge guide-badge-save">Auto</span>
+              <div>
+                <strong>Auto-saves on every click</strong>
+                <p>Every rating, best pick, and note is saved immediately in this browser. You can close the tab or jump between queries anytime.</p>
+              </div>
+            </li>
+            <li>
+              <span class="guide-badge guide-badge-export">.jsonl</span>
+              <div>
+                <strong>Download .jsonl at the end</strong>
+                <p>Export your <code>human_eval_&lt;ID&gt;.jsonl</code> file from the top bar once &ge;1 query is complete, or from the final summary screen.</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="eval-view" class="eval-view" hidden>
+      <article class="card query-card" aria-labelledby="query-title">
+        <div class="query-meta">
+          <div class="query-meta-left">
+            <span id="query-counter" class="query-counter">Query 1 / 30</span>
+            <span id="query-qid" class="qid-pill"></span>
+            <span id="query-category" class="category-pill"></span>
+          </div>
+          <span id="query-status-badge" class="status-pill">In Progress</span>
+        </div>
+
+        <h1 id="query-title" class="query-prompt"></h1>
+
+        <details id="reference-dossier" class="dossier">
+          <summary>
+            <span>Reference Dossier</span>
+            <span class="dossier-sub">expected entities, numeric ranges &amp; source</span>
+          </summary>
+          <div id="dossier-body" class="dossier-body"></div>
+        </details>
+      </article>
+
+      <div class="instruction-banner" role="note">
+        <span class="instruction-icon" aria-hidden="true">i</span>
+        <span>Rate each statement True (pass) or False (fail). True is always good across all four items.</span>
+      </div>
+
+      <section id="candidates-grid" class="candidates-grid" aria-label="Blinded candidate responses"></section>
+
+      <section class="card action-bar" aria-label="Query completion and navigation">
+        <div class="action-optional">
+          <div class="best-pick-block">
+            <span class="field-label">Best overall (optional) <span class="label-muted">— which protocol would you take to the bioprinter?</span></span>
+            <div id="best-pick-group" class="best-pick-group" role="group" aria-label="Best overall candidate"></div>
+          </div>
+
+          <div class="note-block">
+            <label for="query-note" class="field-label">Short note (optional)</label>
+            <input
+              id="query-note"
+              class="text-input"
+              type="text"
+              maxlength="500"
+              placeholder="Optional observation, edge case, or protocol caveat…"
+            >
+          </div>
+        </div>
+
+        <div id="validation-alert" class="validation-alert" role="alert" hidden></div>
+
+        <div class="action-footer">
+          <div id="readiness-indicator" class="readiness-indicator">0 / 20 items rated</div>
+          <div class="nav-buttons">
+            <button id="prev-btn" type="button" class="btn btn-secondary">Previous</button>
+            <button id="save-next-btn" type="button" class="btn btn-primary">Save &amp; Next Query</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="completion-view" class="completion-view" hidden>
+      <div class="card completion-card">
+        <div class="completion-check" aria-hidden="true">✓</div>
+        <h1>Evaluation Complete</h1>
+        <p class="completion-subtitle">
+          All <span id="completion-total-count">30</span> queries have been graded. Thank you for contributing your domain expertise.
+        </p>
+
+        <div id="completion-stats" class="completion-stats"></div>
+
+        <div class="completion-actions">
+          <button id="final-download-btn" type="button" class="btn btn-primary btn-lg">
+            Download human_eval_<span id="final-eval-id"></span>.jsonl
+          </button>
+          <button id="copy-jsonl-btn" type="button" class="btn btn-secondary btn-lg">
+            Copy JSONL to Clipboard
+          </button>
+          <button id="review-answers-btn" type="button" class="btn btn-ghost btn-lg">
+            Review / Edit Answers
+          </button>
+        </div>
+
+        <p id="copy-feedback" class="copy-feedback" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
