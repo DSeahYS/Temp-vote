@@ -5,7 +5,7 @@ Standalone static web application for blinded True/False human evaluation of Bio
 ## Purpose
 
 - Presents 30 stratified holdout queries (`data/voting_data.json`), each with blinded candidate responses (`A`–`E`) and a collapsible reference dossier.
-- Collects 4 binary True/False ratings per candidate (`Factually Accurate`, `Meets Constraints & Bounds`, `Lab-Ready Actionable`, and `Free of Hallucinations`), plus an optional overall pick and short note.
+- Collects 2 binary True/False ratings per candidate (`Factually Accurate` and `Free of Hallucinations`), plus an optional overall pick and short note.
 - Auto-saves progress to browser `localStorage` (`bioprint_vote_v1::<evaluator_id>`) on every click and exports `human_eval_<ID>.jsonl` matching the schema consumed by `analyze_results.py`.
 - Zero build step and zero external CDN dependencies; blinding is preserved client-side because only `data/voting_data.json` is served.
 

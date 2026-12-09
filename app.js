@@ -9,18 +9,6 @@
       invert: false,
     },
     {
-      key: "constraint_compliance",
-      label: "Meets Constraints & Bounds",
-      hint: "True = satisfies numeric/material bounds; False = violates bounds",
-      invert: false,
-    },
-    {
-      key: "lab_actionability",
-      label: "Lab-Ready Actionable",
-      hint: "True = ready to execute at the bench; False = too vague",
-      invert: false,
-    },
-    {
       key: "hallucination_rate",
       label: "Free of Hallucinations",
       hint: "True = no fabricated citations or impossible chemistry; False = contains hallucinations",
