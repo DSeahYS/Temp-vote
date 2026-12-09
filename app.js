@@ -17,7 +17,45 @@
   ];
 
   const STORAGE_PREFIX = "bioprint_vote_v1::";
+  const THEME_STORAGE_KEY = "bioprint_vote_theme";
   const DATA_URL = "data/voting_data.json";
+
+  function applyTheme(theme) {
+    const resolved = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", resolved);
+    document.querySelectorAll(".theme-toggle-btn").forEach((btn) => {
+      btn.textContent = resolved === "dark" ? "Light Mode" : "Dark Mode";
+      btn.setAttribute("aria-pressed", resolved === "dark" ? "true" : "false");
+    });
+  }
+
+  function initTheme() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem(THEME_STORAGE_KEY);
+    } catch (_) {
+      saved = null;
+    }
+    const prefersDark =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(saved || (prefersDark ? "dark" : "light"));
+
+    document.querySelectorAll(".theme-toggle-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        const next = current === "dark" ? "light" : "dark";
+        applyTheme(next);
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, next);
+        } catch (_) {
+          // Ignore storage errors
+        }
+      });
+    });
+  }
+
+  initTheme();
 
   function sanitizeEvaluatorId(raw) {
     return String(raw == null ? "" : raw)

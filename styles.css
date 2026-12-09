@@ -25,6 +25,28 @@
   --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
+:root[data-theme="dark"] {
+  --bg: #0f1513;
+  --surface: #17201d;
+  --surface-subtle: #1d2824;
+  --surface-muted: #24312c;
+  --border: #2c3c36;
+  --border-strong: #3d524a;
+  --ink: #e7efec;
+  --ink-secondary: #b4c4bd;
+  --ink-muted: #869991;
+  --emerald: #19a985;
+  --emerald-dark: #138a6c;
+  --emerald-soft: #12362d;
+  --coral: #e2644a;
+  --coral-dark: #c44d35;
+  --coral-soft: #3a1d18;
+  --amber-soft: #352912;
+  --amber-ink: #f3c46b;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
 *,
 *::before,
 *::after {
