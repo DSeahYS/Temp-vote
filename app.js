@@ -20,43 +20,6 @@
   const THEME_STORAGE_KEY = "bioprint_vote_theme";
   const DATA_URL = "data/voting_data.json";
 
-  function applyTheme(theme) {
-    const resolved = theme === "dark" ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", resolved);
-    document.querySelectorAll(".theme-toggle-btn").forEach((btn) => {
-      btn.textContent = resolved === "dark" ? "Light Mode" : "Dark Mode";
-      btn.setAttribute("aria-pressed", resolved === "dark" ? "true" : "false");
-    });
-  }
-
-  function initTheme() {
-    let saved = null;
-    try {
-      saved = localStorage.getItem(THEME_STORAGE_KEY);
-    } catch (_) {
-      saved = null;
-    }
-    const prefersDark =
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches;
-    applyTheme(saved || (prefersDark ? "dark" : "light"));
-
-    document.querySelectorAll(".theme-toggle-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const current = document.documentElement.getAttribute("data-theme");
-        const next = current === "dark" ? "light" : "dark";
-        applyTheme(next);
-        try {
-          localStorage.setItem(THEME_STORAGE_KEY, next);
-        } catch (_) {
-          // Ignore storage errors
-        }
-      });
-    });
-  }
-
-  initTheme();
-
   function sanitizeEvaluatorId(raw) {
     return String(raw == null ? "" : raw)
       .trim()
@@ -449,6 +412,51 @@
 
   // ---- Browser UI Application ----------------------------------------------
 
+  const THEME_SUN_ICON =
+    '<svg class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+  const THEME_MOON_ICON =
+    '<svg class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+
+  function applyTheme(theme) {
+    const resolved = theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", resolved);
+    const isDark = resolved === "dark";
+    const markup = isDark ? `${THEME_SUN_ICON}<span>Light Mode</span>` : `${THEME_MOON_ICON}<span>Dark Mode</span>`;
+    const label = isDark ? "Switch to light mode" : "Switch to dark mode";
+    document.querySelectorAll(".theme-toggle-btn").forEach((btn) => {
+      btn.innerHTML = markup;
+      btn.setAttribute("aria-pressed", isDark ? "true" : "false");
+      btn.setAttribute("aria-label", label);
+    });
+  }
+
+  function initTheme() {
+    let saved = null;
+    try {
+      saved = globalScope.localStorage ? globalScope.localStorage.getItem(THEME_STORAGE_KEY) : null;
+    } catch (_) {
+      saved = null;
+    }
+    const prefersDark =
+      typeof globalScope.matchMedia === "function" &&
+      globalScope.matchMedia("(prefers-color-scheme: dark)").matches;
+    const initial = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+    applyTheme(initial);
+
+    document.querySelectorAll(".theme-toggle-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        const next = current === "dark" ? "light" : "dark";
+        applyTheme(next);
+        try {
+          if (globalScope.localStorage) {
+            globalScope.localStorage.setItem(THEME_STORAGE_KEY, next);
+          }
+        } catch (_) {}
+      });
+    });
+  }
+
   const state = {
     data: null,
     evaluatorId: null,
@@ -605,7 +613,7 @@
   function flushActiveTimer() {
     const queries = getQueries();
     const q = queries[state.currentIndex];
-    if (!q || state.activeQueryOpenedAt == null || !state.evaluatorId) return;
+    if (!q || state.activeQueryOpenedAt == null || !state.evaluatorId || state.view !== "eval") return;
     const ans = ensureAnswer(q.question_id);
     const delta = Math.max(0, (Date.now() - state.activeQueryOpenedAt) / 1000);
     const total = Math.round((state.activeQueryBaseSecs + delta) * 10) / 10;
@@ -613,6 +621,11 @@
     ans.timestamp = new Date().toISOString();
     state.activeQueryBaseSecs = total;
     state.activeQueryOpenedAt = Date.now();
+  }
+
+  function stopActiveTimer() {
+    flushActiveTimer();
+    state.activeQueryOpenedAt = null;
   }
 
   function findFirstIncompleteIndex() {
@@ -810,6 +823,28 @@
     container.appendChild(sourceRow);
   }
 
+  function hasQueryInput(ans, labels) {
+    if (!ans || typeof ans !== "object") return false;
+    for (const label of labels) {
+      const cardScores = ans.scores && ans.scores[label];
+      if (cardScores && typeof cardScores === "object") {
+        for (const axis of AXES) {
+          if (typeof cardScores[axis.key] === "boolean") return true;
+        }
+      }
+    }
+    if (Boolean(ans.best)) return true;
+    if (typeof ans.note === "string" && ans.note.trim().length > 0) return true;
+    return false;
+  }
+
+  function updateClearQueryButton(q) {
+    if (!q) return;
+    const labels = Object.keys(q.candidates || {});
+    const ans = ensureAnswer(q.question_id);
+    els["clear-query-btn"].disabled = !hasQueryInput(ans, labels);
+  }
+
   function updateReadinessUI(q) {
     const labels = Object.keys(q.candidates || {}).sort();
     const ans = ensureAnswer(q.question_id);
@@ -847,6 +882,21 @@
 
     els["query-status-badge"].textContent = complete ? "Complete" : "In Progress";
     els["query-status-badge"].classList.toggle("is-complete", complete);
+
+    const queries = getQueries();
+    const otherIncomplete = queries.some((item, idx) => {
+      if (idx === state.currentIndex) return false;
+      return !isQueryComplete(state.answers[item.question_id], Object.keys(item.candidates || {}));
+    });
+    if (!otherIncomplete) {
+      els["save-next-btn"].textContent = "Save & Finish";
+    } else if (state.currentIndex === queries.length - 1) {
+      els["save-next-btn"].textContent = "Save & Next Unfinished";
+    } else {
+      els["save-next-btn"].textContent = "Save & Next Query";
+    }
+
+    updateClearQueryButton(q);
 
     if (complete && state.missingHighlight) {
       state.missingHighlight = false;
@@ -1008,6 +1058,16 @@
     }
   }
 
+  function syncBestPickUI(q) {
+    const group = els["best-pick-group"];
+    const ans = ensureAnswer(q.question_id);
+    group.querySelectorAll(".best-pill").forEach((btn) => {
+      const isActive = ans.best === btn.dataset.label;
+      btn.classList.toggle("is-active", isActive);
+      btn.setAttribute("aria-pressed", String(isActive));
+    });
+  }
+
   function renderBestPick(q) {
     const group = els["best-pick-group"];
     group.innerHTML = "";
@@ -1017,17 +1077,19 @@
     for (const label of labels) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "best-pill" + (ans.best === label ? " is-active" : "");
+      btn.className = "best-pill";
+      btn.dataset.label = label;
       btn.textContent = `Candidate ${label}`;
-      btn.setAttribute("aria-pressed", String(ans.best === label));
       btn.addEventListener("click", () => {
         ans.best = ans.best === label ? null : label;
         flushActiveTimer();
         saveSessionToStorage();
-        renderBestPick(q);
+        syncBestPickUI(q);
+        updateClearQueryButton(q);
       });
       group.appendChild(btn);
     }
+    syncBestPickUI(q);
   }
 
   function renderCurrentQuery() {
@@ -1051,8 +1113,6 @@
     state.missingHighlight = false;
 
     els["prev-btn"].disabled = state.currentIndex === 0;
-    const isLast = state.currentIndex === queries.length - 1;
-    els["save-next-btn"].textContent = isLast ? "Save & Finish" : "Save & Next Query";
 
     updateReadinessUI(q);
     updateHeader();
@@ -1121,6 +1181,8 @@
 
     const completed = countCompletedQueries(state.answers);
     if (completed === queries.length) {
+      stopActiveTimer();
+      saveSessionToStorage();
       renderCompletion();
       setView("completion");
       updateHeader();
@@ -1303,17 +1365,16 @@
     });
 
     els["switch-user-btn"].addEventListener("click", () => {
-      flushActiveTimer();
+      stopActiveTimer();
       saveSessionToStorage();
       state.evaluatorId = null;
-      state.activeQueryOpenedAt = null;
       els["evaluator-input"].value = "";
       renderSavedSessions();
       setView("landing");
     });
 
     els["finish-view-btn"].addEventListener("click", () => {
-      flushActiveTimer();
+      stopActiveTimer();
       saveSessionToStorage();
       renderCompletion();
       setView("completion");
@@ -1347,6 +1408,21 @@
       ans.note = evt.target.value;
       flushActiveTimer();
       saveSessionToStorage();
+      updateClearQueryButton(q);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        stopActiveTimer();
+        saveSessionToStorage();
+      } else if (state.view === "eval" && state.evaluatorId) {
+        const q = getQueries()[state.currentIndex];
+        if (q) {
+          const ans = ensureAnswer(q.question_id);
+          state.activeQueryBaseSecs = Number.isFinite(Number(ans.secondsSpent)) ? Number(ans.secondsSpent) : 0;
+          state.activeQueryOpenedAt = Date.now();
+        }
+      }
     });
 
     globalScope.addEventListener("beforeunload", () => {
@@ -1356,6 +1432,7 @@
   }
 
   async function init() {
+    initTheme();
     cacheElements();
     bindEvents();
     setView("loading");

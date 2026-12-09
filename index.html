@@ -4,6 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BioPrint-KAG — Blinded Human Evaluation</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("bioprint_vote_theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var theme = saved === "dark" || saved === "light" ? saved : (prefersDark ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (_) {}
+    })();
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -45,6 +55,9 @@
     </div>
 
     <section id="landing-view" class="landing-view" hidden>
+      <div class="landing-topbar">
+        <button id="landing-theme-toggle-btn" type="button" class="btn btn-ghost btn-sm theme-toggle-btn" aria-label="Switch to dark mode">Dark Mode</button>
+      </div>
       <div class="landing-hero">
         <span class="eyebrow">Blinded Scientific Evaluation</span>
         <h1>BioPrint-KAG Human Evaluation</h1>
@@ -135,7 +148,7 @@
 
       <div class="instruction-banner" role="note">
         <span class="instruction-icon" aria-hidden="true">i</span>
-        <span>Rate each statement True (pass) or False (fail). True is always good across all four items.</span>
+        <span>Rate each statement True (pass) or False (fail). True is always good across both criteria.</span>
       </div>
 
       <section id="candidates-grid" class="candidates-grid" aria-label="Blinded candidate responses"></section>
@@ -162,7 +175,7 @@
         <div id="validation-alert" class="validation-alert" role="alert" hidden></div>
 
         <div class="action-footer">
-          <div id="readiness-indicator" class="readiness-indicator">0 / 20 items rated</div>
+          <div id="readiness-indicator" class="readiness-indicator">0 / 10 items rated</div>
           <div class="nav-buttons">
             <button id="clear-query-btn" type="button" class="btn btn-danger-ghost" title="Clear ratings for this query only">Clear Query</button>
             <button id="prev-btn" type="button" class="btn btn-secondary">Previous</button>
