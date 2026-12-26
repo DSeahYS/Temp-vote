@@ -1,12 +1,12 @@
-# BioPrint-KAG — Blinded Human Evaluation UI
+# BioPrint-KAG Blinded Human Evaluation UI
 
 Standalone static web application for blinded True/False human evaluation of BioPrint-KAG candidate bioprinting protocols.
 
 ## Purpose
 
-- Presents 30 stratified holdout queries (`data/voting_data.json`), each with blinded candidate responses (`A`–`E`) and a collapsible reference dossier.
+- Presents 30 stratified holdout queries from BioPrint-KAG v3 Experiment 1 (`data/voting_data.json`, mapped via `blind_map_v3.json`), each with blinded candidate responses (`A`-`E`) and a collapsible reference dossier.
 - Collects 2 binary True/False ratings per candidate (`Factually Accurate` and `Free of Hallucinations`), plus an optional overall pick and short note.
-- Auto-saves progress to browser `localStorage` (`bioprint_vote_v1::<evaluator_id>`) on every click and exports `human_eval_<ID>.jsonl` matching the schema consumed by `analyze_results.py`.
+- Auto-saves progress to browser `localStorage` (`bioprint_vote_v3::<evaluator_id>`) on every click and exports `human_eval_<ID>.jsonl` matching the schema consumed by `analyze_results.py`.
 - Zero build step and zero external CDN dependencies; blinding is preserved client-side because only `data/voting_data.json` is served.
 
 ## Local Preview
@@ -33,7 +33,7 @@ Then open `http://localhost:8080`.
 3. Run the analysis pipeline from `5. Combined/`:
 
 ```bash
-python analyze_results.py
+python analyze_results.py holdout_hybrid_benchmark_results_v3.json --out stats_report_v3.md
 ```
 
 `analyze_results.py` automatically detects all `human_eval_*.jsonl` files in `5. Combined/` (once a file contains at least 50 candidate rows, i.e. 10+ queries) and computes Human-vs-Panel correlation (`Pearson r`, `Spearman rho`, `ICC(2,1)`, and `MAD`).

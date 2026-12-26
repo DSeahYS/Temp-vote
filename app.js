@@ -16,7 +16,7 @@
     },
   ];
 
-  const STORAGE_PREFIX = "bioprint_vote_v1::";
+  const STORAGE_PREFIX = "bioprint_vote_v3::";
   const THEME_STORAGE_KEY = "bioprint_vote_theme";
   const DATA_URL = "data/voting_data.json";
 
@@ -351,7 +351,7 @@
     });
   }
 
-  function buildJsonl(evaluatorId, answersByQid, queries, blindMapSource = "blind_map.json") {
+  function buildJsonl(evaluatorId, answersByQid, queries, blindMapSource = "blind_map_v3.json") {
     const cleanEvalId = sanitizeEvaluatorId(evaluatorId) || String(evaluatorId == null ? "" : evaluatorId).trim();
     const safeAnswers = answersByQid && typeof answersByQid === "object" ? answersByQid : {};
     const safeQueries = Array.isArray(queries) ? queries : [];
@@ -383,7 +383,7 @@
 
         lines.push(
           JSON.stringify({
-            blind_map_source: blindMapSource || "blind_map.json",
+            blind_map_source: blindMapSource || "blind_map_v3.json",
             rating_scale: "true_false",
             evaluator_id: cleanEvalId,
             question_id: q.question_id,
